@@ -1,0 +1,12 @@
+node_modules/
+.data/
+data/
+*.log
+.env
+.env.*
+!.env.example
+master.key
+coverage/
+dist/
+.DS_Store
+public/

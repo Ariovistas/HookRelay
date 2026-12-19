@@ -1,0 +1,1354 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "HookRelay API",
+    "version": "1.0.0",
+    "description": "Reliable, signed webhook delivery. Generated from the route table."
+  },
+  "components": {
+    "securitySchemes": {
+      "apiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "API key (hr_...)"
+      },
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "hookrelay_session",
+        "description": "Dashboard session; unsafe methods also need X-CSRF-Token"
+      }
+    }
+  },
+  "security": [
+    {
+      "apiKey": []
+    },
+    {
+      "session": []
+    }
+  ],
+  "paths": {
+    "/api/v1/session": {
+      "post": {
+        "summary": "Sign in to the dashboard",
+        "tags": [
+          "session"
+        ],
+        "operationId": "postSession",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 254
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "email",
+                  "password"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "security": [],
+        "x-hookrelay-permission": "public"
+      },
+      "get": {
+        "summary": "Current dashboard session",
+        "tags": [
+          "session"
+        ],
+        "operationId": "getSession",
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "session"
+      },
+      "delete": {
+        "summary": "Sign out",
+        "tags": [
+          "session"
+        ],
+        "operationId": "deleteSession",
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "session"
+      }
+    },
+    "/api/v1/session/reauth": {
+      "post": {
+        "summary": "Confirm the password before a sensitive action",
+        "tags": [
+          "session"
+        ],
+        "operationId": "postSessionReauth",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "password": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "password"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "session"
+      }
+    },
+    "/api/v1/whoami": {
+      "get": {
+        "summary": "Who is calling",
+        "tags": [
+          "session"
+        ],
+        "operationId": "getWhoami",
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "any"
+      }
+    },
+    "/api/v1/keys": {
+      "get": {
+        "summary": "List API keys (never the secret)",
+        "tags": [
+          "access"
+        ],
+        "operationId": "getKeys",
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "tenant:admin"
+      },
+      "post": {
+        "summary": "Create an API key (shown once)",
+        "tags": [
+          "access"
+        ],
+        "operationId": "postKeys",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "scopes": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "events:write",
+                        "events:read",
+                        "endpoints:admin",
+                        "deliveries:replay",
+                        "tenant:admin"
+                      ]
+                    }
+                  },
+                  "expires_in_days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 365
+                  }
+                },
+                "required": [
+                  "label",
+                  "scopes"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "tenant:admin",
+        "x-hookrelay-reauth": true
+      }
+    },
+    "/api/v1/keys/{id}": {
+      "delete": {
+        "summary": "Revoke an API key",
+        "tags": [
+          "access"
+        ],
+        "operationId": "deleteKeysId",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "tenant:admin",
+        "x-hookrelay-reauth": true
+      }
+    },
+    "/api/v1/users": {
+      "get": {
+        "summary": "List dashboard users",
+        "tags": [
+          "access"
+        ],
+        "operationId": "getUsers",
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "tenant:admin"
+      },
+      "post": {
+        "summary": "Create a dashboard user",
+        "tags": [
+          "access"
+        ],
+        "operationId": "postUsers",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 254
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "admin",
+                      "operator",
+                      "viewer"
+                    ]
+                  }
+                },
+                "required": [
+                  "email",
+                  "password",
+                  "role"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "tenant:admin",
+        "x-hookrelay-reauth": true
+      }
+    },
+    "/api/v1/users/{id}": {
+      "delete": {
+        "summary": "Disable a user and end their sessions",
+        "tags": [
+          "access"
+        ],
+        "operationId": "deleteUsersId",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "tenant:admin",
+        "x-hookrelay-reauth": true
+      }
+    },
+    "/api/v1/endpoints": {
+      "post": {
+        "summary": "Register an endpoint (signing secret shown once)",
+        "tags": [
+          "endpoints"
+        ],
+        "operationId": "postEndpoints",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "url": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2048
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "name",
+                  "url"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "endpoints:admin"
+      },
+      "get": {
+        "summary": "List endpoints",
+        "tags": [
+          "endpoints"
+        ],
+        "operationId": "getEndpoints",
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "events:read"
+      }
+    },
+    "/api/v1/endpoints/health": {
+      "get": {
+        "summary": "Per-endpoint delivery health (last 24 h)",
+        "tags": [
+          "endpoints"
+        ],
+        "operationId": "getEndpointsHealth",
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "events:read"
+      }
+    },
+    "/api/v1/endpoints/{id}": {
+      "get": {
+        "summary": "Get an endpoint (ETag = version)",
+        "tags": [
+          "endpoints"
+        ],
+        "operationId": "getEndpointsId",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "events:read"
+      },
+      "patch": {
+        "summary": "Change an endpoint (If-Match required)",
+        "tags": [
+          "endpoints"
+        ],
+        "operationId": "patchEndpointsId",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "url": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2048
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "pending": {
+                    "type": "string",
+                    "enum": [
+                      "keep",
+                      "cancel"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "endpoints:admin"
+      }
+    },
+    "/api/v1/endpoints/{id}/versions": {
+      "get": {
+        "summary": "Endpoint change history",
+        "tags": [
+          "endpoints"
+        ],
+        "operationId": "getEndpointsIdVersions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "events:read"
+      }
+    },
+    "/api/v1/endpoints/{id}/disable": {
+      "post": {
+        "summary": "Disable an endpoint (cancels waiting deliveries)",
+        "tags": [
+          "endpoints"
+        ],
+        "operationId": "postEndpointsIdDisable",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "endpoints:admin"
+      }
+    },
+    "/api/v1/endpoints/{id}/enable": {
+      "post": {
+        "summary": "Re-enable an endpoint",
+        "tags": [
+          "endpoints"
+        ],
+        "operationId": "postEndpointsIdEnable",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "endpoints:admin"
+      }
+    },
+    "/api/v1/endpoints/{id}/pause": {
+      "post": {
+        "summary": "Pause sending (keeps the queue)",
+        "tags": [
+          "endpoints"
+        ],
+        "operationId": "postEndpointsIdPause",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "endpoints:admin"
+      }
+    },
+    "/api/v1/endpoints/{id}/resume": {
+      "post": {
+        "summary": "Resume a paused endpoint",
+        "tags": [
+          "endpoints"
+        ],
+        "operationId": "postEndpointsIdResume",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "endpoints:admin"
+      }
+    },
+    "/api/v1/endpoints/{id}/keys": {
+      "get": {
+        "summary": "Signing keys of an endpoint (never the secret)",
+        "tags": [
+          "signing keys"
+        ],
+        "operationId": "getEndpointsIdKeys",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "endpoints:admin"
+      },
+      "post": {
+        "summary": "Stage a new signing key (secret shown once)",
+        "tags": [
+          "signing keys"
+        ],
+        "operationId": "postEndpointsIdKeys",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "endpoints:admin",
+        "x-hookrelay-reauth": true
+      }
+    },
+    "/api/v1/endpoints/{id}/keys/{keyId}/activate": {
+      "post": {
+        "summary": "Activate a staged key (the old key is retired)",
+        "tags": [
+          "signing keys"
+        ],
+        "operationId": "postEndpointsIdKeysKeyIdActivate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "keyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "endpoints:admin",
+        "x-hookrelay-reauth": true
+      }
+    },
+    "/api/v1/endpoints/{id}/keys/{keyId}/revoke": {
+      "post": {
+        "summary": "Revoke a key (revoking the active key pauses the endpoint)",
+        "tags": [
+          "signing keys"
+        ],
+        "operationId": "postEndpointsIdKeysKeyIdRevoke",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "keyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "endpoints:admin",
+        "x-hookrelay-reauth": true
+      }
+    },
+    "/api/v1/subscriptions": {
+      "post": {
+        "summary": "Subscribe an endpoint to an event type",
+        "tags": [
+          "subscriptions"
+        ],
+        "operationId": "postSubscriptions",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "endpoint_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "event_type": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9._-]{0,99}$"
+                  }
+                },
+                "required": [
+                  "endpoint_id",
+                  "event_type"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "endpoints:admin"
+      },
+      "get": {
+        "summary": "List subscriptions",
+        "tags": [
+          "subscriptions"
+        ],
+        "operationId": "getSubscriptions",
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "events:read"
+      }
+    },
+    "/api/v1/subscriptions/{id}": {
+      "delete": {
+        "summary": "Remove a subscription",
+        "tags": [
+          "subscriptions"
+        ],
+        "operationId": "deleteSubscriptionsId",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "endpoints:admin"
+      }
+    },
+    "/api/v1/event-types": {
+      "get": {
+        "summary": "Event types seen or subscribed",
+        "tags": [
+          "subscriptions"
+        ],
+        "operationId": "getEventTypes",
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "events:read"
+      }
+    },
+    "/api/v1/events": {
+      "post": {
+        "summary": "Submit an event (Idempotency-Key required)",
+        "tags": [
+          "events"
+        ],
+        "operationId": "postEvents",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9._-]{0,99}$"
+                  },
+                  "data": {}
+                },
+                "required": [
+                  "type",
+                  "data"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "events:write"
+      },
+      "get": {
+        "summary": "List events",
+        "tags": [
+          "events"
+        ],
+        "operationId": "getEvents",
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "events:read"
+      }
+    },
+    "/api/v1/events/{id}": {
+      "get": {
+        "summary": "Get an event (?include=payload needs tenant:admin)",
+        "tags": [
+          "events"
+        ],
+        "operationId": "getEventsId",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "events:read"
+      }
+    },
+    "/api/v1/deliveries": {
+      "get": {
+        "summary": "List deliveries (filter by status, endpoint, event, since, uncertain)",
+        "tags": [
+          "deliveries"
+        ],
+        "operationId": "getDeliveries",
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "events:read"
+      }
+    },
+    "/api/v1/deliveries/replay": {
+      "post": {
+        "summary": "Bulk replay failed deliveries of one endpoint",
+        "tags": [
+          "deliveries"
+        ],
+        "operationId": "postDeliveriesReplay",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "endpoint_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "statuses": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "FAILED",
+                        "FAILED_UNKNOWN"
+                      ]
+                    }
+                  },
+                  "since": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "endpoint_id",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "deliveries:replay",
+        "x-hookrelay-reauth": true
+      }
+    },
+    "/api/v1/deliveries/{id}": {
+      "get": {
+        "summary": "Get a delivery",
+        "tags": [
+          "deliveries"
+        ],
+        "operationId": "getDeliveriesId",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "events:read"
+      }
+    },
+    "/api/v1/deliveries/{id}/attempts": {
+      "get": {
+        "summary": "Attempt timeline of a delivery",
+        "tags": [
+          "deliveries"
+        ],
+        "operationId": "getDeliveriesIdAttempts",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "events:read"
+      }
+    },
+    "/api/v1/deliveries/{id}/replay": {
+      "post": {
+        "summary": "Replay one failed delivery (Idempotency-Key required)",
+        "tags": [
+          "deliveries"
+        ],
+        "operationId": "postDeliveriesIdReplay",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "deliveries:replay"
+      }
+    },
+    "/api/v1/overview": {
+      "get": {
+        "summary": "Tenant overview (counts, oldest due, uncertain)",
+        "tags": [
+          "operations"
+        ],
+        "operationId": "getOverview",
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "events:read"
+      }
+    },
+    "/api/v1/timeseries": {
+      "get": {
+        "summary": "Per-minute events and attempt outcomes",
+        "tags": [
+          "operations"
+        ],
+        "operationId": "getTimeseries",
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "events:read"
+      }
+    },
+    "/api/v1/workers": {
+      "get": {
+        "summary": "Worker heartbeats",
+        "tags": [
+          "operations"
+        ],
+        "operationId": "getWorkers",
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "events:read"
+      }
+    },
+    "/api/v1/audit": {
+      "get": {
+        "summary": "Audit log (cursor, action, target filters)",
+        "tags": [
+          "operations"
+        ],
+        "operationId": "getAudit",
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "tenant:admin"
+      }
+    },
+    "/api/v1/settings": {
+      "get": {
+        "summary": "Tenant quotas and retention",
+        "tags": [
+          "operations"
+        ],
+        "operationId": "getSettings",
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "events:read"
+      },
+      "patch": {
+        "summary": "Change quotas and retention",
+        "tags": [
+          "operations"
+        ],
+        "operationId": "patchSettings",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "events_per_minute": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000000
+                  },
+                  "backlog_cap": {
+                    "type": "integer",
+                    "minimum": 10,
+                    "maximum": 10000000
+                  },
+                  "payload_retention_days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3650
+                  },
+                  "metadata_retention_days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3650
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "tenant:admin",
+        "x-hookrelay-reauth": true
+      }
+    },
+    "/api/v1/retention/run": {
+      "post": {
+        "summary": "Run retention now for this tenant",
+        "tags": [
+          "operations"
+        ],
+        "operationId": "postRetentionRun",
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "x-hookrelay-permission": "tenant:admin",
+        "x-hookrelay-reauth": true
+      }
+    },
+    "/api/v1/openapi.json": {
+      "get": {
+        "summary": "This document",
+        "tags": [
+          "meta"
+        ],
+        "operationId": "getOpenapiJson",
+        "responses": {
+          "default": {
+            "description": "JSON body; errors use {\"error\": {\"code\", \"message\", \"request_id\", \"fields?\"}}"
+          }
+        },
+        "security": [],
+        "x-hookrelay-permission": "public"
+      }
+    }
+  }
+}

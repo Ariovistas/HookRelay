@@ -1,0 +1,48 @@
+{
+  "machine": {
+    "cpus": 4,
+    "node": "v22.23.5",
+    "platform": "linux"
+  },
+  "results": [
+    {
+      "label": "healthy receivers",
+      "events": 600,
+      "deliveries": 1200,
+      "succeeded": 1200,
+      "attempts": 1200,
+      "ingest_per_s": 243,
+      "ingest_p95_ms": 5.5,
+      "drain_s": 3.8,
+      "deliveries_per_s": 317,
+      "end_to_end_p50_ms": 3312,
+      "end_to_end_p95_ms": 3749
+    },
+    {
+      "label": "flaky receivers (2 x 503 first)",
+      "events": 600,
+      "deliveries": 1200,
+      "succeeded": 1200,
+      "attempts": 3600,
+      "ingest_per_s": 263,
+      "ingest_p95_ms": 5.2,
+      "drain_s": 12.7,
+      "deliveries_per_s": 94,
+      "end_to_end_p50_ms": 11843,
+      "end_to_end_p95_ms": 12640
+    },
+    {
+      "label": "per-destination cap 1",
+      "events": 600,
+      "deliveries": 1200,
+      "succeeded": 1200,
+      "attempts": 1200,
+      "ingest_per_s": 240,
+      "ingest_p95_ms": 5.8,
+      "drain_s": 5.3,
+      "deliveries_per_s": 224,
+      "end_to_end_p50_ms": 3903,
+      "end_to_end_p95_ms": 5206
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+node_modules
+dashboard/node_modules
+dashboard/dist
+public
+.data
+data
+coverage
+.git
+.github
+.env
+.env.*
+!.env.example
+master.key
+docs/screenshots
+*.log

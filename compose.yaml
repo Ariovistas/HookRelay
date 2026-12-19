@@ -1,0 +1,80 @@
+# HookRelay with PostgreSQL, the API and a worker as separate containers.
+#
+#   docker compose up --build                      # postgres + migrate + api + worker
+#   docker compose --profile demo up --build demo  # one self-contained demo container instead
+#
+# Every published port is bound to 127.0.0.1. The values below are DEVELOPMENT values: replace the
+# database password and the master key before running this anywhere but your own machine.
+x-hookrelay: &hookrelay
+  build: .
+  image: hookrelay:local
+  environment: &env
+    DATABASE_URL: postgres://hookrelay:hookrelay-dev-only@postgres:5432/hookrelay
+    # Test-only master key (32 bytes of 0x01). Generate your own: openssl rand -base64 32
+    HOOKRELAY_MASTER_KEY: AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=
+    HOOKRELAY_ALLOWED_DESTINATIONS: ${HOOKRELAY_ALLOWED_DESTINATIONS:-hooks.example.test:443}
+    HOOKRELAY_SKIP_MIGRATE: "1"
+    NODE_ENV: production
+    HOOKRELAY_SECURE_COOKIES: "0"
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: hookrelay
+      POSTGRES_PASSWORD: hookrelay-dev-only
+      POSTGRES_DB: hookrelay
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "hookrelay"]
+      interval: 5s
+      retries: 20
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  # One-shot: apply migrations before the long-running services start.
+  migrate:
+    <<: *hookrelay
+    command: ["migrate"]
+    restart: "no"
+    environment:
+      <<: *env
+      HOOKRELAY_SKIP_MIGRATE: "0"
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *hookrelay
+    command: ["api"]
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  worker:
+    <<: *hookrelay
+    command: ["worker"]
+    deploy:
+      replicas: 2
+    healthcheck:
+      disable: true
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  # Self-contained demo: embedded database, demo receiver, seeded data. Not for production.
+  demo:
+    profiles: ["demo"]
+    build: .
+    image: hookrelay:local
+    command: ["serve", "--demo"]
+    environment:
+      NODE_ENV: development
+      HOOKRELAY_HOST: 0.0.0.0
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:4100:4100"
+
+volumes:
+  pgdata:

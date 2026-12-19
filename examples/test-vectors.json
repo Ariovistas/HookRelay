@@ -1,0 +1,37 @@
+{
+  "description": "HookRelay v1 signature test vectors. The endpoint secret is \"whsec_\" followed by key_base64; the HMAC key is the base64-decoded key_base64 bytes. Signed content = delivery_id + \".\" + timestamp + \".\" + exact body bytes; signature = \"v1=\" + base64(HMAC-SHA256(key, signed content)). The keys are fixed TEST values (one byte repeated 32 times) and are not used anywhere real.",
+  "vectors": [
+    {
+      "name": "simple JSON body",
+      "key_base64": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+      "delivery_id": "dlv_test_0001",
+      "timestamp": 1767225600,
+      "body": "{\"type\":\"order.created\",\"data\":{\"order_id\":\"ord_1001\",\"total\":\"42.50\"}}",
+      "signature": "v1=wn3t7gzx2Gq39dlGsf/RuwXknZcV6spwiw3Mxk7Vtco="
+    },
+    {
+      "name": "unicode body (bytes, not characters, are signed)",
+      "key_base64": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=",
+      "delivery_id": "dlv_test_0002",
+      "timestamp": 1767225601,
+      "body": "{\"name\":\"Zoë Café ☕\",\"note\":\"naïve\"}",
+      "signature": "v1=SQpzxrIF8tmoe0sPCYpZi5L18LQ8+8h9tum3p+Q+Zls="
+    },
+    {
+      "name": "empty JSON object",
+      "key_base64": "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=",
+      "delivery_id": "dlv_test_0003",
+      "timestamp": 1767225602,
+      "body": "{}",
+      "signature": "v1=gsDAMe0UpXpn/QyKaV/L7+EUaYvnYem/CC/Gi1pyuMM="
+    },
+    {
+      "name": "whitespace is significant",
+      "key_base64": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+      "delivery_id": "dlv_test_0001",
+      "timestamp": 1767225600,
+      "body": "{ \"type\" : \"order.created\" }\n",
+      "signature": "v1=sLALP7gvGArEN7ETOGW+vByddUPuplOZzJ5OPcaLtFk="
+    }
+  ]
+}

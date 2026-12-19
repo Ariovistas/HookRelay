@@ -1,0 +1,8 @@
+[
+  { "type": "order.created", "data": { "order_id": "ord_1001", "total_cents": 4250, "currency": "USD", "customer": "cus_demo_1" } },
+  { "type": "order.created", "data": { "order_id": "ord_1002", "total_cents": 1999, "currency": "USD", "customer": "cus_demo_2" } },
+  { "type": "order.shipped", "data": { "order_id": "ord_1001", "carrier": "demo-post", "tracking": "TRK-DEMO-0001" } },
+  { "type": "invoice.paid", "data": { "invoice_id": "inv_2001", "amount_cents": 9900, "plan": "team" } },
+  { "type": "invoice.payment_failed", "data": { "invoice_id": "inv_2002", "amount_cents": 4900, "attempt": 1 } },
+  { "type": "customer.updated", "data": { "customer": "cus_demo_1", "fields": ["email"] } }
+]
